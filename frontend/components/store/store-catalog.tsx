@@ -12,7 +12,9 @@ import {
   Minus,
   Plus,
   Search,
+  ShieldCheck,
   ShoppingBag,
+  Sparkles,
   X,
 } from "lucide-react";
 import { storeApi } from "@/lib/store-api";
@@ -61,6 +63,7 @@ interface CatalogProps {
   onSearchChange: (search: string) => void;
   onSearch: () => void;
   onCategoryChange: (id: string) => void;
+  onClearFilters: () => void;
   onPageChange: (page: number) => void;
 }
 
@@ -84,9 +87,15 @@ export function StoreCatalog(props: CatalogProps) {
     onSearchChange,
     onSearch,
     onCategoryChange,
+    onClearFilters,
     onPageChange,
   } = props;
   const base = `/tienda/${encodeURIComponent(slug)}`;
+  const activeCategory = categories.find(
+    (category) => category.id === categoryId,
+  );
+  const hasFilters = !!query || !!categoryId;
+  const totalForPage = products.length;
   return (
     <section className="store-catalog">
       {props.appearance ? (
@@ -96,24 +105,63 @@ export function StoreCatalog(props: CatalogProps) {
           phone={props.phone}
         />
       ) : (
-        <div className="store-catalog-heading">
-          <div>
-            <p className="store-eyebrow">El catálogo de {name}</p>
+        <div className="store-catalog-hero">
+          <div className="store-catalog-hero-copy">
+            <p className="store-eyebrow">
+              <span className="store-hero-dot" />
+              {name} · catálogo en línea
+            </p>
             <h1 className="store-display">
               Encuentra tu
-              <br className="hidden sm:block" /> próximo favorito.
+              <br />
+              <span className="store-display-accent">próximo favorito.</span>
             </h1>
             <p className="store-description">
               {description ||
                 "Explora, elige y compra a tu ritmo. Nosotros preparamos el resto."}
             </p>
+            <div className="store-hero-actions">
+              {detailId ? (
+                <Link href={`${base}/catalogo`} className="store-hero-cta">
+                  Ver todo el catálogo
+                  <ArrowRight className="size-4" />
+                </Link>
+              ) : (
+                <a href="#catalogo-seleccion" className="store-hero-cta">
+                  Explorar la selección
+                  <ArrowRight className="size-4" />
+                </a>
+              )}
+              {!!cart?.items.length && (
+                <Link href={`${base}/carrito`} className="store-hero-link">
+                  Ver carrito
+                  <span>{storeQuantity(cartQuantity(cart))}</span>
+                </Link>
+              )}
+            </div>
           </div>
-          <div className="store-catalog-note">
-            <ShoppingBag className="size-5" />
-            <p>
-              Elige tus productos.
-              <br />
-              <strong>Tu compra, en un solo lugar.</strong>
+          <div className="store-hero-panel">
+            <div className="store-hero-panel-head">
+              <span className="store-hero-panel-label">Compra sin vueltas</span>
+              <Sparkles className="size-4" />
+            </div>
+            <div className="store-hero-steps">
+              <div>
+                <span>01</span>
+                <p>Elige tus productos</p>
+              </div>
+              <div>
+                <span>02</span>
+                <p>Retira o recibe en casa</p>
+              </div>
+              <div>
+                <span>03</span>
+                <p>Coordina todo con el negocio</p>
+              </div>
+            </div>
+            <p className="store-hero-panel-foot">
+              <ShieldCheck className="size-4" />
+              Tu compra y tus datos se mantienen dentro de esta tienda.
             </p>
           </div>
         </div>
@@ -124,50 +172,93 @@ export function StoreCatalog(props: CatalogProps) {
           Volver al catálogo
         </Link>
       ) : (
-        <div className="store-catalog-toolbar">
-          <form
-            className="store-search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onSearch();
-            }}
-            role="search"
-          >
-            <Search className="size-5 shrink-0" />
-            <input
-              aria-label="Buscar en catálogo"
-              value={search}
-              maxLength={160}
-              onChange={(event) => onSearchChange(event.target.value)}
-              placeholder="¿Qué estás buscando?"
-            />
-            {search && (
+        <section
+          className="store-catalog-controls"
+          id="catalogo-seleccion"
+          aria-labelledby="catalogo-seleccion-title"
+        >
+          <div className="store-catalog-controls-head">
+            <div>
+              <p className="store-eyebrow">Explora la selección</p>
+              <h2 id="catalogo-seleccion-title">¿Qué te llevas hoy?</h2>
+            </div>
+            <span className="store-catalog-controls-count">
+              {totalForPage} en esta página
+            </span>
+          </div>
+          <div className="store-catalog-toolbar">
+            <form
+              className="store-search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                onSearch();
+              }}
+              role="search"
+            >
+              <Search className="size-5 shrink-0" />
+              <input
+                aria-label="Buscar en catálogo"
+                value={search}
+                maxLength={160}
+                onChange={(event) => onSearchChange(event.target.value)}
+                placeholder="¿Qué estás buscando?"
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="store-search-clear"
+                  aria-label="Limpiar búsqueda"
+                  onClick={() => onSearchChange("")}
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+              <button className="store-search-submit">Buscar</button>
+            </form>
+            <label className="store-category-label">
+              Categoría
+              <select
+                aria-label="Categoría del catálogo"
+                value={categoryId}
+                onChange={(event) => onCategoryChange(event.target.value)}
+              >
+                <option value="">Todos los productos</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {!!categories.length && (
+            <div
+              className="store-category-rail"
+              role="group"
+              aria-label="Filtrar por categoría"
+            >
               <button
                 type="button"
-                aria-label="Limpiar búsqueda"
-                onClick={() => onSearchChange("")}
+                className="store-category-chip"
+                aria-pressed={!categoryId}
+                onClick={() => onCategoryChange("")}
               >
-                <X className="size-4" />
+                Todo
               </button>
-            )}
-            <button className="store-search-submit">Buscar</button>
-          </form>
-          <label className="store-category-label">
-            Categoría
-            <select
-              aria-label="Categoría del catálogo"
-              value={categoryId}
-              onChange={(event) => onCategoryChange(event.target.value)}
-            >
-              <option value="">Todos los productos</option>
               {categories.map((category) => (
-                <option key={category.id} value={category.id}>
+                <button
+                  key={category.id}
+                  type="button"
+                  className="store-category-chip"
+                  aria-pressed={categoryId === category.id}
+                  onClick={() => onCategoryChange(category.id)}
+                >
                   {category.name}
-                </option>
+                </button>
               ))}
-            </select>
-          </label>
-        </div>
+            </div>
+          )}
+        </section>
       )}
       <div className="store-results-meta">
         <span>
@@ -175,21 +266,30 @@ export function StoreCatalog(props: CatalogProps) {
             ? "Detalle del producto"
             : query
               ? `Resultados para “${query}”`
-              : categoryId
-                ? categories.find((category) => category.id === categoryId)
-                    ?.name
-                : "Todos los productos"}
+              : activeCategory?.name || "Todos los productos"}
         </span>
-        <span role="status">
-          {loading ? (
-            <span className="inline-flex items-center gap-2">
-              <Loader2 className="size-3.5 animate-spin" />
-              Cargando selección
-            </span>
-          ) : (
-            `${products.length} en esta página`
+        <div className="store-results-actions">
+          {!detailId && hasFilters && (
+            <button
+              type="button"
+              className="store-results-clear"
+              onClick={onClearFilters}
+            >
+              Limpiar filtros
+              <X className="size-3.5" />
+            </button>
           )}
-        </span>
+          <span role="status">
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <Loader2 className="size-3.5 animate-spin" />
+                Cargando selección
+              </span>
+            ) : (
+              `${products.length} en esta página`
+            )}
+          </span>
+        </div>
       </div>
       <div
         className={`store-product-grid ${detailId ? "store-product-grid-detail" : ""}`}
@@ -219,13 +319,13 @@ export function StoreCatalog(props: CatalogProps) {
                   {product.category.name}
                 </p>
               )}
-              <h2>
+              <h3 className="store-product-name">
                 <Link
                   href={`${base}/catalogo/${encodeURIComponent(product.id)}`}
                 >
                   {product.name}
                 </Link>
-              </h2>
+              </h3>
               {detailId && product.description && (
                 <p className="store-description">{product.description}</p>
               )}
@@ -242,14 +342,28 @@ export function StoreCatalog(props: CatalogProps) {
       </div>
       {!loading && !products.length && (
         <div className="store-empty-state">
-          <Search className="size-8" />
+          <span className="store-empty-icon">
+            <Search className="size-7" />
+          </span>
           <h2>No encontramos productos</h2>
           <p>Prueba otro nombre o cambia la categoría.</p>
+          {hasFilters && (
+            <button
+              type="button"
+              className="store-hero-cta store-empty-action"
+              onClick={onClearFilters}
+            >
+              Limpiar filtros
+              <X className="size-4" />
+            </button>
+          )}
         </div>
       )}
       {!detailId && (
-        <div className="store-pagination">
+        <nav className="store-pagination" aria-label="Páginas del catálogo">
           <button
+            type="button"
+            aria-label="Página anterior"
             disabled={loading || page <= 1}
             onClick={() => onPageChange(page - 1)}
           >
@@ -260,13 +374,15 @@ export function StoreCatalog(props: CatalogProps) {
             {page} / {Math.max(1, pages)}
           </span>
           <button
+            type="button"
+            aria-label="Página siguiente"
             disabled={loading || page >= pages}
             onClick={() => onPageChange(page + 1)}
           >
             Siguiente
             <ChevronRight className="size-4" />
           </button>
-        </div>
+        </nav>
       )}
       {!!cart?.items.length && (
         <div className="store-cart-dock">

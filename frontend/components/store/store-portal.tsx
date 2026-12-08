@@ -545,6 +545,12 @@ export function StorePortal({
                   setCategoryId(id);
                   setPage(1);
                 }}
+                onClearFilters={() => {
+                  setSearch("");
+                  setQuery("");
+                  setCategoryId("");
+                  setPage(1);
+                }}
                 onPageChange={setPage}
               />
             )}
