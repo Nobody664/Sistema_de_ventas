@@ -20,6 +20,7 @@ export enum EmailTemplate {
   SUBSCRIPTION_PENDING = "subscription-pending",
   SUBSCRIPTION_APPROVED = "subscription-approved",
   SUBSCRIPTION_REJECTED = "subscription-rejected",
+  SUBSCRIPTION_INVOICE = "subscription-invoice",
   ACCOUNT_ACTIVATED = "account-activated",
   PAYMENT_RECEIVED = "payment-received",
   PAYMENT_PROOF_RECEIVED = "payment-proof-received",
@@ -37,6 +38,20 @@ const EMAIL_TEMPLATES: Record<
   [EmailTemplate.DAILY_SUMMARY]: {
     subject: "Resumen diario del negocio",
     text: "{{message}}",
+  },
+  [EmailTemplate.SUBSCRIPTION_INVOICE]: {
+    subject: "Recibo de suscripción - {{companyName}}",
+    text: `
+Negocio: {{companyName}}
+Plan: {{planName}}
+Monto: {{currency}} {{amount}}
+Vence el: {{periodEnd}}
+
+{{message}}
+
+Saludos,
+Equipo Huanka-Saas
+    `.trim(),
   },
   [EmailTemplate.SUBSCRIPTION_PENDING]: {
     subject: "Tu cuenta está pendiente de aprobación",

@@ -74,11 +74,21 @@ export class TenantGuard implements CanActivate {
         "Tu suscripción está vencida. Realiza el pago para reactivar tu cuenta.",
     };
 
-    if (BLOCKED_MESSAGES[companyStatus ?? ""]) {
-      throw new ForbiddenException(BLOCKED_MESSAGES[companyStatus!]);
+    const blockedMessage = BLOCKED_MESSAGES[companyStatus ?? ""];
+    if (blockedMessage && !(companyStatus === "PAST_DUE" && this.isPastDueAllowed(request))) {
+      throw new ForbiddenException(blockedMessage);
     }
 
     request.tenantId = user.companyId as string;
     return true;
+  }
+
+  private isPastDueAllowed(request: { method?: string; path?: string; url?: string }): boolean {
+    if (request.method === "GET") {
+      return true;
+    }
+
+    const path = request.path ?? request.url ?? "";
+    return ["/subscriptions", "/payments", "/billing"].some((allowed) => path.includes(allowed));
   }
 }

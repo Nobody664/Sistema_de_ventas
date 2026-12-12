@@ -41,13 +41,12 @@ export class BillingService {
 
   private async createPendingPayments(): Promise<number> {
     const now = new Date();
-    const threeDaysFromNow = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
+    const fiveDaysFromNow = new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000);
 
-    const subscriptions = await this.prisma.subscription.findMany({
+    const expiringSubscriptions = await this.prisma.subscription.findMany({
       where: {
         status: "ACTIVE",
-        endDate: { lte: threeDaysFromNow, gte: now },
-        autoRenew: true,
+        endDate: { lte: fiveDaysFromNow, gte: now },
       },
       include: {
         plan: true,
@@ -63,7 +62,7 @@ export class BillingService {
     });
 
     let count = 0;
-    for (const sub of subscriptions) {
+    for (const sub of expiringSubscriptions) {
       const existingPending = await this.prisma.payment.findFirst({
         where: {
           subscriptionId: sub.id,
@@ -104,15 +103,23 @@ export class BillingService {
           message: `Tu suscripción del plan ${sub.plan.name} vence en ${daysLeft} día(s). Realiza el pago de S/ ${sub.plan.priceMonthly} para continuar usando el sistema.`,
         });
 
-        await this.emailService.sendEmailDirect({
-          to: admin.email,
-          subject: `Tu suscripción vence en ${daysLeft} día(s)`,
-          template: "payment-received" as never,
-          data: {
-            companyName: sub.company.name,
-            message: `Tu suscripción al plan ${sub.plan.name} vence el ${sub.endDate.toLocaleDateString("es-PE")}. Realiza el pago de S/ ${sub.plan.priceMonthly} para evitar la suspensión.`,
-          },
-        });
+          await this.emailService.sendEmailDirect({
+            to: admin.email,
+            subject: `Recibo de suscripción - ${sub.company.name}`,
+            template: "subscription-invoice" as never,
+            data: {
+              companyName: sub.company.name,
+              planName: sub.plan.name,
+              amount: Number(
+                sub.billingCycle === "YEARLY"
+                  ? sub.plan.priceYearly
+                  : sub.plan.priceMonthly,
+              ).toFixed(2),
+              currency: "PEN",
+              periodEnd: sub.endDate.toLocaleDateString("es-PE"),
+              message: `Tu suscripción al plan ${sub.plan.name} vence el ${sub.endDate.toLocaleDateString("es-PE")}. Realiza el pago de S/ ${sub.plan.priceMonthly} para evitar la suspensión.`,
+            },
+          });
       }
 
       count++;

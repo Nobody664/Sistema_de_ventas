@@ -20,8 +20,8 @@ export class SubscriptionAlertsService {
         where: {
           status: { in: ["ACTIVE", "TRIALING", "PAST_DUE", "EXPIRED"] },
           endDate: {
-            gte: new Date(now.getTime() - 2 * 86400000),
-            lte: new Date(now.getTime() + 3 * 86400000),
+        gte: new Date(now.getTime() - 5 * 86400000),
+        lte: new Date(now.getTime() + 5 * 86400000),
           },
         },
         include: {

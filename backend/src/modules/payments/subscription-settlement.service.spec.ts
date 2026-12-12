@@ -210,14 +210,14 @@ describe("Subscription settlements", () => {
     );
   });
 
-  it("does not lift an administrative suspension just because a payment was received", async () => {
+  it("reactivates a suspended company when a payment is confirmed", async () => {
     const value = fixture();
     value.state.companyStatus = "SUSPENDED";
     await value.service.confirmManual("payment", admin, {
       reason: "bank receipt verified",
     });
     assert.equal(value.state.extensions, 1);
-    assert.equal(value.state.activeCompany, false);
+    assert.equal(value.state.activeCompany, true);
   });
 
   it("rejects mismatched online amounts and currency without changing the pending intention", async () => {

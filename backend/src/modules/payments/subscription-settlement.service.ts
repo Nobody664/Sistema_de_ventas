@@ -170,11 +170,10 @@ export class SubscriptionSettlementService {
         endDate: subscriptionEndDate(start, subscription.billingCycle),
       },
     });
-    if (subscription.company.status !== "SUSPENDED")
-      await tx.company.update({
-        where: { id: subscription.companyId },
-        data: { status: "ACTIVE" },
-      });
+    await tx.company.update({
+      where: { id: subscription.companyId },
+      data: { status: "ACTIVE" },
+    });
     await tx.platformAuditLog.create({
       data: {
         actorId: reviewer.id,
@@ -265,11 +264,10 @@ export class SubscriptionSettlementService {
           endDate: subscriptionEndDate(start, snapshot.billingCycle),
         },
       });
-      if (sub.company.status !== "SUSPENDED")
-        await tx.company.update({
-          where: { id: snapshot.companyId },
-          data: { status: "ACTIVE" },
-        });
+      await tx.company.update({
+        where: { id: snapshot.companyId },
+        data: { status: "ACTIVE" },
+      });
       await tx.platformAuditLog.create({
         data: {
           action: "UPDATE",
