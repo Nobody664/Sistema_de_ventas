@@ -50,6 +50,7 @@ export class CreatePlanDto {
   maxProducts?: number;
 
   @IsArray()
+  @IsString({ each: true })
   features!: string[];
 
   @IsOptional()
@@ -118,6 +119,7 @@ export class UpdatePlanDto {
 
   @IsOptional()
   @IsArray()
+  @IsString({ each: true })
   features?: string[];
 
   @IsOptional()
