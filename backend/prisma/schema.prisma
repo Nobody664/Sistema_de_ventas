@@ -496,7 +496,7 @@ model Subscription {
   billingCycle           BillingCycle       @default(MONTHLY)
   startDate              DateTime           @map("start_date")
   endDate                DateTime           @map("end_date")
-  autoRenew              Boolean            @default(true) @map("auto_renew")
+  autoRenew              Boolean            @default(false) @map("auto_renew")
   providerSubscriptionId String?            @map("provider_subscription_id")
   createdAt              DateTime           @default(now()) @map("created_at")
   updatedAt              DateTime           @updatedAt @map("updated_at")
@@ -1748,6 +1748,7 @@ model PaymentSetting {
 
 model CheckoutRequest {
   billingCycle     BillingCycle?         @map("billing_cycle")
+  requestKind      String                @default("FIRST_PURCHASE") @map("request_kind")
   id               String                @id @default(cuid())
   companyId        String?               @map("company_id")
   idempotencyKey   String?               @unique @map("idempotency_key")

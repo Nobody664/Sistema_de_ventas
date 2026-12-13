@@ -22,6 +22,8 @@ import { usePermissions } from "@/hooks/usePermissions";
 
 interface CheckoutRequest {
   id: string;
+  requestKind?: string;
+  billingCycle?: string | null;
   companyId: string;
   provider: string;
   amount: string;
@@ -55,6 +57,8 @@ type AllRequest = CheckoutRequest | UpgradeRequest;
 
 interface UpgradeRequest {
   id: string;
+  requestKind?: string;
+  billingCycle?: string | null;
   companyId: string;
   provider: string;
   amount: string;
@@ -365,6 +369,15 @@ export default function UpgradeRequestsPage() {
                     <div className="rounded-lg bg-violet-50 px-3 py-1 text-sm font-medium text-violet-700">
                       {request.plan.name}
                     </div>
+                    <div className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-medium text-blue-800">
+                      {(request.requestKind ??
+                      (activeTab === "checkout" ? "FIRST_PURCHASE" : "PLAN_CHANGE")) === "SUBSCRIPTION_RENEWAL"
+                        ? "Renovación de suscripción"
+                        : (request.requestKind ??
+                            (activeTab === "checkout" ? "FIRST_PURCHASE" : "PLAN_CHANGE")) === "PLAN_CHANGE"
+                          ? "Cambio de plan"
+                          : "Primera compra"}
+                    </div>
                   </div>
 
                   <div className="mt-4 space-y-2 text-sm">
@@ -372,6 +385,14 @@ export default function UpgradeRequestsPage() {
                       <span className="text-foreground/60">Monto:</span>
                       <span className="font-medium">S/ {request.amount}</span>
                     </div>
+                    {request.billingCycle && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-foreground/60">Período:</span>
+                        <span className="font-medium">
+                          {request.billingCycle === "YEARLY" ? "12 meses" : "30 días"}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between">
                       <span className="text-foreground/60">Método:</span>
                       <span

@@ -71,13 +71,16 @@ export class BillingService {
       });
       if (existingPending) continue;
 
+      const amount =
+        sub.billingCycle === "YEARLY"
+          ? sub.plan.priceYearly
+          : sub.plan.priceMonthly;
+      const amountLabel = amount.toString();
+
       await this.prisma.payment.create({
         data: {
           subscriptionId: sub.id,
-          amount:
-            sub.billingCycle === "YEARLY"
-              ? sub.plan.priceYearly
-              : sub.plan.priceMonthly,
+          amount,
           currency: "PEN",
           status: "PENDING",
           provider: sub.provider,
@@ -100,7 +103,7 @@ export class BillingService {
           type: "PAYMENT" as NotificationType,
           channel: "IN_APP" as NotificationChannel,
           title: "Pago próximo a vencer",
-          message: `Tu suscripción del plan ${sub.plan.name} vence en ${daysLeft} día(s). Realiza el pago de S/ ${sub.plan.priceMonthly} para continuar usando el sistema.`,
+          message: `Tu plan ${sub.plan.name} vence en ${daysLeft} día(s). La renovación es manual: paga S/ ${amountLabel} para solicitar la reactivación.`,
         });
 
           await this.emailService.sendEmailDirect({
@@ -110,14 +113,10 @@ export class BillingService {
             data: {
               companyName: sub.company.name,
               planName: sub.plan.name,
-              amount: Number(
-                sub.billingCycle === "YEARLY"
-                  ? sub.plan.priceYearly
-                  : sub.plan.priceMonthly,
-              ).toFixed(2),
+              amount: Number(amount).toFixed(2),
               currency: "PEN",
               periodEnd: sub.endDate.toLocaleDateString("es-PE"),
-              message: `Tu suscripción al plan ${sub.plan.name} vence el ${sub.endDate.toLocaleDateString("es-PE")}. Realiza el pago de S/ ${sub.plan.priceMonthly} para evitar la suspensión.`,
+              message: `Tu plan ${sub.plan.name} vence el ${sub.endDate.toLocaleDateString("es-PE")}. La renovación es manual; paga S/ ${amountLabel} para que el superadministrador revise y reactive la cuenta.`,
             },
           });
       }
@@ -151,6 +150,11 @@ export class BillingService {
 
     let count = 0;
     for (const sub of expired) {
+      const amountLabel = (
+        sub.billingCycle === "YEARLY"
+          ? sub.plan.priceYearly
+          : sub.plan.priceMonthly
+      ).toString();
       await this.prisma.$transaction(async (tx) => {
         await tx.subscription.update({
           where: { id: sub.id },
@@ -170,7 +174,7 @@ export class BillingService {
           type: "PAYMENT" as NotificationType,
           channel: "IN_APP" as NotificationChannel,
           title: "Suscripción vencida",
-          message: `Tu suscripción al plan ${sub.plan.name} ha vencido. Realiza el pago de S/ ${sub.plan.priceMonthly} para reactivar tu cuenta.`,
+          message: `Tu suscripción al plan ${sub.plan.name} venció. Paga S/ ${amountLabel} desde checkout para que el superadministrador revise el pago y reactive la cuenta.`,
         });
       }
 
@@ -390,6 +394,23 @@ export class BillingService {
 
     if (!subscription) return null;
 
+    const renewalRequest = await this.prisma.checkoutRequest.findFirst({
+      where: {
+        subscriptionId: subscription.id,
+        requestKind: "SUBSCRIPTION_RENEWAL",
+        status: { in: ["DRAFT", "SUBMITTED", "REJECTED"] },
+      },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        status: true,
+        amount: true,
+        billingCycle: true,
+        submittedAt: true,
+        reviewNotes: true,
+      },
+    });
+
     const currentPending = subscription.payments.find(
       (p) => p.status === "PENDING",
     );
@@ -412,10 +433,14 @@ export class BillingService {
         autoRenew: subscription.autoRenew,
         billingCycle: subscription.billingCycle,
       },
+      renewalRequest,
       currentPending: currentPending
         ? {
             id: currentPending.id,
-            amount: currentPending.amount.toString(),
+            amount:
+              subscription.billingCycle === "YEARLY"
+                ? subscription.plan.priceYearly.toString()
+                : subscription.plan.priceMonthly.toString(),
             dueDate: subscription.endDate?.toISOString() ?? null,
             status: currentPending.status,
             hasProof: !!pendingProof,
@@ -432,7 +457,13 @@ export class BillingService {
         : null,
       recentPayments: subscription.payments.slice(0, 6).map((p) => ({
         id: p.id,
-        amount: p.amount.toString(),
+        amount:
+          p.status === "PENDING"
+            ? (subscription.billingCycle === "YEARLY"
+                ? subscription.plan.priceYearly
+                : subscription.plan.priceMonthly
+              ).toString()
+            : p.amount.toString(),
         status: p.status,
         dueDate:
           p.status === "PENDING"

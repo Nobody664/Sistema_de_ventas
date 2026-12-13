@@ -74,3 +74,17 @@ No se cambia de rama con archivos de una fase sin confirmar. El cierre se mantie
 - Fase 3: confirmada en `refix/03-aviso-vencimiento-ui`, commit `aa1d8d4`. `/subscription` presenta estado de vencimiento/cancelación, fecha y enlace a `/payments`; el caso de fecha pasada se representa aunque el ciclo de backend aún no haya actualizado el estado.
 - Se conservó la secuencia de ramas encadenadas. El trabajo queda en la rama final `refix/03-aviso-vencimiento-ui`; no se integró a `main`.
 - No se ejecutaron tests, builds ni migraciones. Se revisó el diff y `git diff --check`; la migración aún debe validarse en un PostgreSQL compatible y desplegarse con el procedimiento normal.
+
+## Aclaración de precios y recibos
+
+Los importes en `Plan` son configuración editable por el superadministrador y la fuente vigente para catálogo y checkout. No deben duplicarse como tarifas en lógica de facturación ni cambiarse mediante migraciones. El seed solo usa importes iniciales al crear por primera vez un plan; su rama de actualización conserva los precios existentes y actualiza la política de capacidades. Cada solicitud y pago guarda el importe acordado como snapshot para que el historial/recibo no cambie si después el superadministrador modifica la tarifa.
+
+## Extensión — renovación manual
+
+Implementada en la rama `refix/04-renovacion-manual-checkout`:
+
+- La renovación automática queda desactivada en el modelo, en altas/aprobaciones y para suscripciones existentes mediante migración.
+- Los períodos son 30 días para `MONTHLY` y 12 meses calendario para `YEARLY`.
+- El recibo interno se genera cinco días antes del vencimiento. `/payments`, `/subscription` y `/plan-expired` enlazan al checkout de renovación de la empresa y del ciclo correctos.
+- La solicitud de renovación se distingue de primera compra y cambio de plan. La aprobación del superadministrador marca pagado el recibo interno pendiente (o crea el pago conciliado), extiende el período y reactiva la empresa.
+- Los importes se leen de la configuración actual del plan editable por superadministrador. El importe de cada solicitud/pago se conserva como snapshot histórico; el seed no sobrescribe precios ya configurados.

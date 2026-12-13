@@ -1,6 +1,7 @@
 import { Transform, Type } from "class-transformer";
 import {
   IsDate,
+  IsBoolean,
   IsEmail,
   IsEnum,
   IsIn,
@@ -61,6 +62,14 @@ export class CreateCheckoutRequestDto {
 
   @IsString()
   planCode!: string;
+
+  @IsOptional()
+  @IsIn(["MONTHLY", "YEARLY"])
+  billingCycle?: "MONTHLY" | "YEARLY";
+
+  @IsOptional()
+  @IsBoolean()
+  isRenewal?: boolean;
 
   @Transform(({ value }) =>
     typeof value === "string" ? value.toUpperCase() : value,

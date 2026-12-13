@@ -14,6 +14,14 @@ export interface BillingStatus {
     autoRenew: boolean;
     billingCycle: string;
   };
+  renewalRequest: {
+    id: string;
+    status: string;
+    amount: string;
+    billingCycle: string | null;
+    submittedAt: string | null;
+    reviewNotes: string | null;
+  } | null;
   currentPending: {
     id: string;
     amount: string;

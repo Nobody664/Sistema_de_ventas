@@ -49,6 +49,7 @@ export class CheckoutRequestsService {
     return {
       requestId: request.id,
       status: request.status,
+      requestKind: request.requestKind,
       plan: {
         code: request.plan.code,
         name: request.plan.name,
@@ -114,6 +115,39 @@ export class CheckoutRequestsService {
         throw new NotFoundException("Empresa no encontrada");
       }
 
+      const plan = await this.prisma.plan.findUnique({
+        where: { code: input.planCode },
+      });
+      if (!plan?.isActive) {
+        throw new NotFoundException("Plan no encontrado");
+      }
+
+      const subscription = await this.prisma.subscription.findUnique({
+        where: { companyId: input.companyId },
+      });
+      const billingCycle = input.billingCycle ?? plan.billingCycle;
+      let requestKind = "PLAN_CHANGE";
+      if (input.isRenewal) {
+        const renewalDeadline = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+        const canRenew =
+          subscription &&
+          subscription.planId === plan.id &&
+          (subscription.status === "PAST_DUE" ||
+            subscription.status === "EXPIRED" ||
+            subscription.status === "CANCELED" ||
+            subscription.endDate <= renewalDeadline);
+        if (!canRenew) {
+          throw new ConflictException(
+            "La renovación estará disponible durante los cinco días previos al vencimiento o cuando la suscripción ya haya vencido.",
+          );
+        }
+        requestKind = "SUBSCRIPTION_RENEWAL";
+      } else if (subscription?.planId === plan.id) {
+        throw new ConflictException(
+          "Para pagar el plan actual utiliza la opción de renovación de suscripción.",
+        );
+      }
+
       const existingPendingRequest =
         await this.prisma.checkoutRequest.findFirst({
           where: {
@@ -123,18 +157,33 @@ export class CheckoutRequestsService {
           orderBy: { createdAt: "desc" },
           include: { plan: true },
         });
-      if (existingPendingRequest?.plan.code === input.planCode) {
-        const settings = await this.prisma.paymentSetting.findFirst({
-          where: { provider: existingPendingRequest.provider },
-        });
-        return this.buildCheckoutResponse(existingPendingRequest, settings);
-      }
-
-      const plan = await this.prisma.plan.findUnique({
-        where: { code: input.planCode },
-      });
-      if (!plan?.isActive) {
-        throw new NotFoundException("Plan no encontrado");
+      if (existingPendingRequest) {
+        if (
+          existingPendingRequest.planId === plan.id &&
+          existingPendingRequest.requestKind === requestKind &&
+          existingPendingRequest.billingCycle === billingCycle
+        ) {
+          const request =
+            existingPendingRequest.status === "DRAFT"
+              ? await this.prisma.checkoutRequest.update({
+                  where: { id: existingPendingRequest.id },
+                  data: {
+                    amount: (billingCycle === "YEARLY"
+                      ? plan.priceYearly
+                      : plan.priceMonthly
+                    ).toString(),
+                  },
+                  include: { plan: true },
+                })
+              : existingPendingRequest;
+          const settings = await this.prisma.paymentSetting.findFirst({
+            where: { provider: request.provider },
+          });
+          return this.buildCheckoutResponse(request, settings);
+        }
+        throw new ConflictException(
+          "Ya tienes una solicitud de pago pendiente de revisión.",
+        );
       }
 
       if (plan.code !== "FREE") {
@@ -163,9 +212,11 @@ export class CheckoutRequestsService {
               email: "",
               passwordHash: "",
               planId: plan.id,
-              billingCycle: plan.billingCycle,
+              subscriptionId: subscription?.id,
+              requestKind,
+              billingCycle,
               provider: input.paymentMethod,
-              amount: (plan.billingCycle === "YEARLY"
+              amount: (billingCycle === "YEARLY"
                 ? plan.priceYearly
                 : plan.priceMonthly
               ).toString(),
@@ -181,6 +232,12 @@ export class CheckoutRequestsService {
       );
 
       return this.buildCheckoutResponse(request, existingSettings ?? settings);
+    }
+
+    if (input.isRenewal) {
+      throw new BadRequestException(
+        "Inicia sesión para renovar la suscripción de tu empresa.",
+      );
     }
 
     const existingUser = await this.prisma.user.findUnique({
@@ -207,8 +264,25 @@ export class CheckoutRequestsService {
         throw new ConflictException("Método de pago no disponible");
       }
 
-      if (existingOpenRequest.plan.code === input.planCode) {
-        return this.buildCheckoutResponse(existingOpenRequest, settings);
+      if (
+        existingOpenRequest.plan.code === input.planCode &&
+        existingOpenRequest.billingCycle ===
+          (input.billingCycle ?? existingOpenRequest.plan.billingCycle)
+      ) {
+        const request =
+          existingOpenRequest.status === "DRAFT"
+            ? await this.prisma.checkoutRequest.update({
+                where: { id: existingOpenRequest.id },
+                data: {
+                  amount: (existingOpenRequest.billingCycle === "YEARLY"
+                    ? existingOpenRequest.plan.priceYearly
+                    : existingOpenRequest.plan.priceMonthly
+                  ).toString(),
+                },
+                include: { plan: true },
+              })
+            : existingOpenRequest;
+        return this.buildCheckoutResponse(request, settings);
       }
     }
 
@@ -218,6 +292,7 @@ export class CheckoutRequestsService {
     if (!plan?.isActive) {
       throw new NotFoundException("Plan no encontrado");
     }
+    const billingCycle = input.billingCycle ?? plan.billingCycle;
 
     const settings = await this.prisma.paymentSetting.findFirst({
       where: { provider: input.paymentMethod },
@@ -269,13 +344,14 @@ RUC de 11 dígitos, Razón Social, Dirección, Teléfono y Email). Campos pendie
             email,
             passwordHash,
             planId: plan.id,
-            billingCycle: plan.billingCycle,
+            requestKind: "FIRST_PURCHASE",
+            billingCycle,
             taxId: input.taxId,
             legalName: input.legalName,
             address: input.address,
             phone: input.phone,
             provider: input.paymentMethod,
-            amount: (plan.billingCycle === "YEARLY"
+            amount: (billingCycle === "YEARLY"
               ? plan.priceYearly
               : plan.priceMonthly
             ).toString(),
@@ -360,6 +436,8 @@ RUC de 11 dígitos, Razón Social, Dirección, Teléfono y Email). Campos pendie
         amount: true,
         currency: true,
         status: true,
+        requestKind: true,
+        billingCycle: true,
         proofImageBase64: true,
         reviewNotes: true,
         reviewedBy: true,
@@ -503,14 +581,34 @@ RUC de 11 dígitos, Razón Social, Dirección, Teléfono y Email). Campos pendie
       const existingSubscription = await tx.subscription.findUnique({
         where: { companyId: request.companyId },
       });
+      if (
+        request.requestKind === "SUBSCRIPTION_RENEWAL" &&
+        (!existingSubscription ||
+          existingSubscription.id !== request.subscriptionId ||
+          existingSubscription.planId !== request.planId)
+      ) {
+        throw new ConflictException(
+          "La suscripción cambió desde que se solicitó el pago. Revisa el plan y genera un nuevo recibo.",
+        );
+      }
 
       await tx.company.update({
         where: { id: request.companyId },
         data: { status: CompanyStatus.ACTIVE },
       });
 
-      const startDate = new Date();
-      const endDate = subscriptionEndDate(startDate, request.billingCycle);
+      const now = new Date();
+      const keepsCurrentPeriod =
+        request.requestKind === "SUBSCRIPTION_RENEWAL" &&
+        existingSubscription?.status === "ACTIVE" &&
+        existingSubscription.endDate > now;
+      const startDate = keepsCurrentPeriod
+        ? existingSubscription.startDate
+        : now;
+      const periodStart = keepsCurrentPeriod
+        ? existingSubscription.endDate
+        : now;
+      const endDate = subscriptionEndDate(periodStart, request.billingCycle);
 
       const subscriptionData = {
         planId: request.planId,
@@ -519,6 +617,7 @@ RUC de 11 dígitos, Razón Social, Dirección, Teléfono y Email). Campos pendie
         endDate,
         status: SubscriptionStatus.ACTIVE,
         provider: request.provider,
+        autoRenew: false,
       };
       const subscription = existingSubscription
         ? await tx.subscription.update({
@@ -532,20 +631,43 @@ RUC de 11 dígitos, Razón Social, Dirección, Teléfono y Email). Campos pendie
             },
           });
 
-      await tx.payment.create({
-        data: {
-          subscriptionId: subscription.id,
-          provider: request.provider,
-          providerPaymentId: `upgrade-${request.id}`,
-          amount: new Prisma.Decimal(request.amount),
-          currency: request.currency,
-          status: "SUCCEEDED",
-          paidAt: request.paymentDate ?? new Date(),
-          providerPayload: {
-            checkoutRequestId: request.id,
-          },
+      const pendingInvoice =
+        request.requestKind === "SUBSCRIPTION_RENEWAL"
+          ? await tx.payment.findFirst({
+              where: { subscriptionId: subscription.id, status: "PENDING" },
+              orderBy: { createdAt: "desc" },
+            })
+          : null;
+      const paymentData = {
+        provider: request.provider,
+        providerPaymentId: `checkout-${request.id}`,
+        amount: new Prisma.Decimal(request.amount),
+        currency: request.currency,
+        status: "SUCCEEDED" as const,
+        paidAt: request.paymentDate ?? now,
+        providerPayload: {
+          checkoutRequestId: request.id,
+          requestKind: request.requestKind,
+          billingCycle: request.billingCycle,
+          planId: request.planId,
         },
-      });
+      };
+      if (pendingInvoice) {
+        await tx.payment.update({
+          where: { id: pendingInvoice.id },
+          data: paymentData,
+        });
+      } else {
+        if (existingSubscription) {
+          await tx.payment.updateMany({
+            where: { subscriptionId: existingSubscription.id, status: "PENDING" },
+            data: { status: "CANCELED" },
+          });
+        }
+        await tx.payment.create({
+          data: { subscriptionId: subscription.id, ...paymentData },
+        });
+      }
 
       await tx.checkoutRequest.updateMany({
         where: { id: requestId },
@@ -658,7 +780,7 @@ RUC de 11 dígitos, Razón Social, Dirección, Teléfono y Email). Campos pendie
           billingCycle: request.billingCycle,
           startDate,
           endDate,
-          autoRenew: true,
+          autoRenew: false,
           provider: request.provider,
         },
       });

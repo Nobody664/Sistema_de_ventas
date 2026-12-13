@@ -59,6 +59,12 @@ function CheckoutContent() {
   const isAuthenticated = !!user?.companyId;
   const planCode = searchParams.get("plan") || "START";
   const isUpgrade = searchParams.get("upgrade") === "true";
+  const isRenewal = searchParams.get("renewal") === "true";
+  const requestedCycle = searchParams.get("cycle");
+  const renewalUrl = `/checkout?plan=${encodeURIComponent(planCode)}&renewal=true&cycle=${requestedCycle === "YEARLY" ? "YEARLY" : "MONTHLY"}`;
+  const [billingCycle, setBillingCycle] = useState<"MONTHLY" | "YEARLY">(
+    requestedCycle === "YEARLY" ? "YEARLY" : "MONTHLY",
+  );
   const [plans, setPlans] = useState<Plan[]>([]);
   const [plansLoading, setPlansLoading] = useState(true);
   const [plansError, setPlansError] = useState<string | null>(null);
@@ -66,7 +72,6 @@ function CheckoutContent() {
     (availablePlan) =>
       availablePlan.code === planCode && availablePlan.isActive,
   );
-  const billingCycle = plan?.billingCycle ?? "MONTHLY";
   const isPaidPlan = plan?.code !== "FREE";
   const planPrice = plan
     ? Number(billingCycle === "YEARLY" ? plan.priceYearly : plan.priceMonthly)
@@ -192,6 +197,8 @@ function CheckoutContent() {
       const body: Record<string, unknown> = {
         planCode,
         paymentMethod: selectedPayment,
+        billingCycle,
+        isRenewal,
       };
       if (!isAuthenticated) {
         body.fullName = fullName;
@@ -214,6 +221,11 @@ function CheckoutContent() {
           body: JSON.stringify(body),
         },
       );
+
+      if (response.status === "SUBMITTED") {
+        setStep("success");
+        return;
+      }
 
       const proofBody: Record<string, unknown> = {
         imageBase64: proofImage,
@@ -270,6 +282,27 @@ function CheckoutContent() {
     );
   }
 
+  if (isRenewal && !isAuthenticated) {
+    return (
+      <main className="container py-14">
+        <div className="mx-auto max-w-md rounded-3xl border border-amber-200 bg-amber-50 p-8 text-center">
+          <h1 className="font-display text-2xl text-amber-950">
+            Inicia sesión para pagar tu renovación
+          </h1>
+          <p className="mt-3 text-sm text-amber-900">
+            El pago debe asociarse a la cuenta de la empresa para que el superadministrador pueda revisarlo y reactivarla.
+          </p>
+          <Button
+            className="mt-6"
+            onClick={() => router.push(`/sign-in?redirect=${encodeURIComponent(renewalUrl)}`)}
+          >
+            Ir a iniciar sesión
+          </Button>
+        </div>
+      </main>
+    );
+  }
+
   if (step === "success") {
     return (
       <main className="container py-14">
@@ -277,40 +310,36 @@ function CheckoutContent() {
           <div className="mx-auto mb-6 flex size-20 items-center justify-center rounded-full bg-green-100">
             <Check className="size-10 text-green-600" />
           </div>
-          <h1 className="font-display text-3xl">¡Pago recibido!</h1>
+          <h1 className="font-display text-3xl">
+            {isRenewal ? "Comprobante enviado" : "Solicitud recibida"}
+          </h1>
           <p className="mt-3 text-foreground/70">
-            Tu solicitud para el plan <strong>{plan.name}</strong> ha sido
-            recibida correctamente.
+            {isRenewal ? (
+              <>
+                El superadministrador revisará el pago de renovación del plan{" "}
+                <strong>{plan.name}</strong> y reactivará la cuenta al aprobarlo.
+              </>
+            ) : (
+              <>
+                Tu solicitud de primera compra para el plan <strong>{plan.name}</strong> fue recibida. El superadministrador revisará el comprobante para activar la cuenta.
+              </>
+            )}
           </p>
-          <div className="mt-8 rounded-2xl bg-blue-50 p-4 text-left">
-            <p className="text-sm text-blue-800">
-              <strong>Próximos pasos:</strong>
-            </p>
-            <ul className="mt-2 list-inside list-decimal text-sm text-blue-700">
-              <li>Recibirás un correo de confirmación</li>
-              <li>
-                Tu cuenta será activada en <strong>7 días hábiles</strong>
-              </li>
-              <li>Te notificaremos cuando tu cuenta esté lista</li>
-            </ul>
-          </div>
-          <div className="mt-8 rounded-2xl bg-amber-50 p-4 text-left">
-            <p className="text-sm text-amber-800">
-              <strong>Período de prueba:</strong> Una vez activada, tendrás 7
-              días gratis para probar el sistema.
+          <div className="mt-8 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-left">
+            <p className="text-sm font-medium text-blue-900">
+              La renovación no es automática. El plan empieza un período nuevo cuando el superadministrador aprueba el pago.
             </p>
           </div>
           <div className="mt-6">
-            <Button onClick={() => router.push("/dashboard")} className="gap-2">
+            <Button onClick={() => router.push(isRenewal ? "/payments" : "/dashboard")} className="gap-2">
               <Home className="h-4 w-4" />
-              Volver al inicio
+              {isRenewal ? "Volver a mis pagos" : "Volver al inicio"}
             </Button>
           </div>
         </div>
       </main>
     );
   }
-
   if (step === "payment") {
     const currentPaymentSettings = selectedPayment
       ? getPaymentSettings(selectedPayment)
@@ -479,15 +508,47 @@ function CheckoutContent() {
     <main className="container py-14">
       <div className="mx-auto max-w-md">
         <h1 className="font-display text-4xl md:text-5xl">
-          {isUpgrade ? "Mejorar plan" : "Crear cuenta"}
+          {isRenewal
+            ? "Pagar renovación"
+            : isUpgrade
+              ? "Mejorar plan"
+              : "Crear cuenta"}
         </h1>
         <p className="mt-2 text-foreground/60">
-          {isUpgrade
+          {isRenewal
+            ? `Renovación manual del plan ${plan.name} - S/ ${planPrice.toFixed(2)}/${pricePeriod}`
+            : isUpgrade
             ? `Upgrade al plan ${plan.name} - S/ ${planPrice.toFixed(2)}/${pricePeriod}`
             : `Seleccionaste el plan ${plan.name} - S/ ${planPrice.toFixed(2)}/${pricePeriod}`}
         </p>
 
         <Card className="mt-8 rounded-[34px] bg-white/85 p-6 sm:p-8">
+          <div className="mb-6 rounded-2xl border border-foreground/10 bg-card p-4">
+            <p className="text-sm font-semibold">Frecuencia de pago</p>
+            <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Frecuencia de pago">
+              {(["MONTHLY", "YEARLY"] as const).map((cycle) => (
+                <button
+                  key={cycle}
+                  type="button"
+                  aria-pressed={billingCycle === cycle}
+                  onClick={() => setBillingCycle(cycle)}
+                  className={`min-h-11 rounded-xl border px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${billingCycle === cycle ? "border-foreground bg-foreground text-background" : "border-foreground/15 hover:bg-foreground/5"}`}
+                >
+                  {cycle === "MONTHLY" ? "30 días" : "12 meses"}
+                  <span className="mt-1 block text-xs opacity-80">
+                    S/ {Number(cycle === "YEARLY" ? plan.priceYearly : plan.priceMonthly).toFixed(2)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {isRenewal && (
+            <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              Renovación manual: se enviará el comprobante al superadministrador. La cuenta se activará cuando el pago sea aprobado.
+            </div>
+          )}
+
           {isAuthenticated ? (
             <div className="mb-6 rounded-xl bg-green-50 p-4">
               <div className="flex items-center gap-2">

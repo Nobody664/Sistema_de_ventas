@@ -461,6 +461,7 @@ export class PlanUpgradeRequestsService {
           endDate,
           status: SubscriptionStatus.ACTIVE,
           provider: request.provider || PaymentProvider.CASH,
+          autoRenew: false,
         },
       });
 

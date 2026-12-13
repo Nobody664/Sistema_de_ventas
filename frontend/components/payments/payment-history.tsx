@@ -20,6 +20,7 @@ import {
 import { apiFetch } from "@/lib/api";
 import { compressImage } from "@/lib/image-compression";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { BillingStatus } from "@/types/billing";
 import { useCompanyFormat } from "@/components/settings/company-settings-provider";
 
@@ -146,6 +147,16 @@ export function PaymentHistoryClient({
   }
 
   const { subscription, currentPending, recentPayments } = billingStatus;
+  const renewalRequest = billingStatus.renewalRequest;
+  const endDateTime = subscription.endDate
+    ? new Date(subscription.endDate).getTime()
+    : null;
+  const renewalWindowOpen =
+    subscription.status === "PAST_DUE" ||
+    subscription.status === "EXPIRED" ||
+    (endDateTime !== null &&
+      endDateTime - Date.now() <= 5 * 24 * 60 * 60 * 1000);
+  const renewalHref = `/checkout?plan=${encodeURIComponent(subscription.plan.code)}&renewal=true&cycle=${subscription.billingCycle}`;
 
   const handleImageUpload = async (file: File) => {
     try {
@@ -249,8 +260,8 @@ export function PaymentHistoryClient({
             </div>
             <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3">
               <span className="text-sm text-foreground/60">Renovación</span>
-              <span className="text-sm font-medium">
-                {subscription.autoRenew ? "Automática" : "Manual"}
+              <span className="text-sm font-semibold text-foreground">
+                Manual · requiere pago y revisión
               </span>
             </div>
             {currentPending && (
@@ -265,7 +276,54 @@ export function PaymentHistoryClient({
         </Card>
       </div>
 
+      {renewalRequest?.status === "SUBMITTED" ? (
+        <Card className="rounded-[30px] border border-blue-200 bg-blue-50 p-6">
+          <div className="flex items-start gap-3">
+            <Clock className="mt-1 size-5 shrink-0 text-blue-700" />
+            <div>
+              <h2 className="font-display text-lg text-blue-900">
+                Comprobante enviado al superadministrador
+              </h2>
+              <p className="mt-1 text-sm text-blue-800">
+                Tu renovación de S/ {renewalRequest.amount} está en revisión. La cuenta se reactivará cuando el pago sea aprobado.
+              </p>
+            </div>
+          </div>
+        </Card>
+      ) : renewalWindowOpen ? (
+        <Card className="rounded-[30px] border border-amber-200 bg-amber-50 p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="mt-1 size-5 shrink-0 text-amber-700" />
+              <div>
+                <h2 className="font-display text-lg text-amber-900">
+                  {subscription.status === "PAST_DUE" || subscription.status === "EXPIRED"
+                    ? "Tu plan está vencido"
+                    : "Tu próximo recibo está por vencer"}
+                </h2>
+                {renewalRequest?.status === "REJECTED" && (
+                  <p className="mt-1 text-sm font-medium text-red-800">
+                    El pago anterior fue rechazado{renewalRequest.reviewNotes ? `: ${renewalRequest.reviewNotes}` : ". Revisa los datos antes de enviar un nuevo comprobante."}
+                  </p>
+                )}
+                <p className="mt-1 text-sm text-amber-800">
+                  Paga S/ {currentPending?.amount ?? (subscription.billingCycle === "YEARLY" ? subscription.plan.priceYearly : subscription.plan.priceMonthly)}. La renovación es manual; el superadministrador revisará el comprobante y reactivará la cuenta.
+                </p>
+              </div>
+            </div>
+            <Link
+              href={renewalHref}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-900 px-5 py-3 text-sm font-semibold text-white hover:bg-amber-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-950"
+            >
+              <CreditCard className="size-4" aria-hidden="true" />
+              {renewalRequest?.status === "DRAFT" ? "Continuar pago" : "Pagar recibo"}
+            </Link>
+          </div>
+        </Card>
+      ) : null}
+
       {currentPending &&
+        !renewalWindowOpen &&
         (!currentPending.hasProof ||
           currentPending.proofStatus === "REJECTED") && (
           <Card className="rounded-[30px] bg-amber-50 border border-amber-200 p-6">

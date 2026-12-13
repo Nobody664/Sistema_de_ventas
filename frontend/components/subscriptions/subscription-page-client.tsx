@@ -193,10 +193,10 @@ export function SubscriptionPageClient({
                       : "Revisa el estado de tu pago para conocer las opciones de renovación."}
                   </p>
                   <Link
-                    href="/payments"
+                    href={`/checkout?plan=${encodeURIComponent(currentPlanCode)}&renewal=true&cycle=${subscription?.billingCycle ?? "MONTHLY"}`}
                     className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-semibold text-white underline-offset-4 hover:bg-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
                   >
-                    Revisar pagos y renovación
+                    Pagar recibo en checkout
                     <CreditCard className="size-4" aria-hidden="true" />
                   </Link>
                 </div>
