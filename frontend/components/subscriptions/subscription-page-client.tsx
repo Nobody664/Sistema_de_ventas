@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -111,7 +112,14 @@ export function SubscriptionPageClient({
           (1000 * 60 * 60 * 24),
       )
     : 0;
-
+  const hasEnded =
+    !!subscription?.endDate &&
+    new Date(subscription.endDate).getTime() < Date.now();
+  const isPastDue =
+    subscription?.status === "PAST_DUE" ||
+    subscription?.status === "EXPIRED" ||
+    ((isActive || isTrialing) && hasEnded);
+  const isCanceled = subscription?.status === "CANCELED";
   return (
     <div className="space-y-6">
       <Card className="rounded-[34px] bg-gradient-to-br from-violet-600 to-indigo-700 p-6 text-white sm:p-8">
@@ -152,15 +160,64 @@ export function SubscriptionPageClient({
                     Prueba gratuita
                   </span>
                 )}
-                {isActive && (
+                {isActive && !isPastDue && (
                   <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
                     Activo
+                  </span>
+                )}
+                {isPastDue && (
+                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                    Vencida
+                  </span>
+                )}
+                {isCanceled && (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                    Cancelada
                   </span>
                 )}
               </div>
             </div>
           </div>
 
+          {isPastDue && (
+            <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="mt-0.5 size-5 shrink-0 text-red-700" />
+                <div className="min-w-0">
+                  <p className="font-semibold text-red-900">
+                    Tu suscripción está vencida
+                  </p>
+                  <p className="mt-1 text-sm text-red-800">
+                    {subscription?.endDate
+                      ? `El período de tu plan terminó el ${format.date(subscription.endDate)}. Revisa el pago para conocer las opciones de renovación.`
+                      : "Revisa el estado de tu pago para conocer las opciones de renovación."}
+                  </p>
+                  <Link
+                    href="/payments"
+                    className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-semibold text-white underline-offset-4 hover:bg-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+                  >
+                    Revisar pagos y renovación
+                    <CreditCard className="size-4" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {isCanceled && !isPastDue && (
+            <div role="status" className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="font-medium text-slate-900">Suscripción cancelada</p>
+              <p className="mt-1 text-sm text-slate-700">
+                Consulta pagos o contacta a soporte para conocer cómo volver a activar un plan.
+              </p>
+              <Link
+                href="/payments"
+                className="mt-3 inline-flex min-h-10 items-center rounded-lg px-3 py-2 text-sm font-semibold text-slate-900 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                Ver pagos
+              </Link>
+            </div>
+          )}
           {isTrialing && daysRemaining > 0 && (
             <div className="mt-6 flex items-center gap-3 rounded-xl bg-amber-50 p-4">
               <AlertCircle className="size-5 text-amber-600" />
@@ -185,7 +242,7 @@ export function SubscriptionPageClient({
             <div className="mt-2 flex items-center gap-2 text-sm text-foreground/60">
               <Calendar className="size-4" />
               <span>
-                {isTrialing ? "Termina el" : "Próximo cobro"}{" "}
+                {isPastDue ? "Vencida el" : isCanceled ? "Fin del período" : isTrialing ? "Termina el" : "Próximo vencimiento"}{" "}
                 {format.date(subscription.endDate)}
               </span>
             </div>
