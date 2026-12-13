@@ -91,8 +91,21 @@ export class StoreController {
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("auth/register")
-  register(@Param("slug") slug: string, @Body() input: StoreRegisterDto) {
-    return this.auth.register(slug, input);
+  async register(
+    @Param("slug") slug: string,
+    @Body() input: StoreRegisterDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.auth.register(slug, input);
+    if (result.loginAllowed)
+      this.cookies(
+        res,
+        await this.auth.login(slug, {
+          email: input.email,
+          password: input.password,
+        }),
+      );
+    return { message: result.message, authenticated: result.loginAllowed };
   }
   @Public()
   @Throttle({ default: { limit: 8, ttl: 60000 } })

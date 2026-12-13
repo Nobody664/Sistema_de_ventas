@@ -28,6 +28,7 @@ import {
 } from "./dto/store.dto";
 
 const GENERIC = {
+  loginAllowed: false,
   message:
     "Si los datos corresponden a una cuenta de esta tienda recibirás instrucciones por correo.",
 };
@@ -147,6 +148,7 @@ export class StoreAuthService {
         });
     });
     return {
+      loginAllowed: true,
       message:
         "Cuenta creada y activada. Ya puedes ingresar con tu correo y contraseña.",
     };

@@ -17,7 +17,7 @@ export function StoreProductImage({
   const source = src?.trim();
   return (
     <div
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden bg-stone-100 ${compact ? "size-20 rounded-xl" : "aspect-[4/3]"}`}
+      className={`store-product-image-frame relative flex shrink-0 items-center justify-center overflow-hidden ${compact ? "size-20 rounded-xl" : "aspect-square rounded-[1.4rem]"}`}
     >
       {source && source !== failedSource ? (
         <Image
@@ -31,7 +31,7 @@ export function StoreProductImage({
               : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           }
           onError={() => setFailedSource(source)}
-          className={`object-contain transition-transform duration-300 motion-safe:group-hover:scale-105 ${compact ? "p-2" : "p-5"}`}
+          className="object-contain transition-transform duration-300 motion-safe:group-hover:scale-105"
         />
       ) : (
         <Package

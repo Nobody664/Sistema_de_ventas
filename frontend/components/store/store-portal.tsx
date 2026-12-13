@@ -188,13 +188,20 @@ export function StorePortal({
     setBusy(true);
     setMessage("");
     try {
-      const result = await storeApi<{ message?: string }>(
+      const result = await storeApi<{
+        message?: string;
+        authenticated?: boolean;
+      }>(
         slug,
         path,
         validated.data,
         method,
       );
-      if (path === "auth/login") router.replace(`${base}/catalogo`);
+      if (
+        path === "auth/login" ||
+        (path === "auth/register" && result.authenticated)
+      )
+        router.replace(`${base}/catalogo`);
       else {
         if (path === "me/addresses") form.reset();
         setMessage(result.message ?? "Datos guardados");
