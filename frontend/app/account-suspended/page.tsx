@@ -1,7 +1,7 @@
 import { ShieldAlert } from "lucide-react";
-import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { getServerSession } from "@/lib/session";
+import { CheckoutRedirectButton } from "@/components/payments/checkout-redirect-button";
 
 export default async function AccountSuspendedPage() {
   const session = await getServerSession();
@@ -27,12 +27,7 @@ export default async function AccountSuspendedPage() {
         </p>
 
         <div className="mt-8 space-y-3">
-          <Link
-            href={checkoutHref}
-            className="flex w-full items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-white/90"
-          >
-            Ir al checkout y pagar
-          </Link>
+          <CheckoutRedirectButton href={checkoutHref} />
           <p className="text-xs text-white/40">
             Cuando el superadministrador apruebe el pago, podrás volver a iniciar
             sesión.
