@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import type { Plan } from "@/types/generated";
+import { useAuthStore } from "@/stores/auth.store";
 
 const popularPlans = new Set(["GROWTH"]);
 
@@ -59,6 +60,9 @@ const comparisonData = [
 
 export default function PricingPage() {
   const router = useRouter();
+  const user = useAuthStore((state) => state.user);
+  const isExpiredFreeTrial =
+    user?.companyStatus === "INACTIVE" && user.planCode === "FREE";
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loadingPlans, setLoadingPlans] = useState(true);
@@ -216,14 +220,15 @@ export default function PricingPage() {
 
                   <Button
                     onClick={() => {
+                      if (isFree && isExpiredFreeTrial) return;
                       setLoadingPlan(plan.code);
                       router.push(
                         isFree
-                          ? "/sign-up?plan=FREE"
-                          : `/checkout?plan=${encodeURIComponent(plan.code)}&billingCycle=${plan.billingCycle}`,
+                          ? isExpiredFreeTrial ? "/plan-expired" : "/sign-up?plan=FREE"
+                          : `/checkout?plan=${encodeURIComponent(plan.code)}&cycle=${plan.billingCycle}`,
                       );
                     }}
-                    disabled={loadingPlan === plan.code}
+                    disabled={loadingPlan === plan.code || (isFree && isExpiredFreeTrial)}
                     className={`w-full mt-6 rounded-xl py-3 ${
                       isFree
                         ? "bg-slate-800 hover:bg-slate-700 text-white"
@@ -236,8 +241,16 @@ export default function PricingPage() {
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <span className="flex items-center gap-2">
-                        {isFree ? "Crear cuenta gratis" : "Continuar al pago"}
-                        <ArrowRight className="w-4 h-4" />
+                        {isFree
+                          ? isExpiredFreeTrial
+                            ? "Prueba finalizada"
+                            : "Crear cuenta gratis"
+                          : isExpiredFreeTrial
+                            ? "Elegir este plan"
+                            : "Continuar al pago"}
+                        {!(isFree && isExpiredFreeTrial) && (
+                          <ArrowRight className="w-4 h-4" />
+                        )}
                       </span>
                     )}
                   </Button>

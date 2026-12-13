@@ -61,7 +61,9 @@ function CheckoutContent() {
   const planCode = requestedPlanCode || "START";
   const isUpgrade = searchParams.get("upgrade") === "true";
   const isRenewal = searchParams.get("renewal") === "true";
-  const requestedCycle = searchParams.get("cycle");
+  const requestedCycle = searchParams.get("cycle") ?? searchParams.get("billingCycle");
+  const isExpiredFreeTrial =
+    isAuthenticated && user?.companyStatus === "INACTIVE" && user.planCode === "FREE";
   const renewalUrl = requestedPlanCode
     ? `/checkout?plan=${encodeURIComponent(requestedPlanCode)}&renewal=true&cycle=${requestedCycle === "YEARLY" ? "YEARLY" : "MONTHLY"}`
     : "/payments";
@@ -155,7 +157,7 @@ function CheckoutContent() {
       return;
     }
 
-    if (!isAuthenticated && isPaidPlan) {
+    if (isPaidPlan && (!isAuthenticated || !isRenewal)) {
       if (!/^\d{11}$/.test(taxId.trim())) {
         setError("Ingresa el RUC de tu empresa (11 dígitos)");
         return;
@@ -208,12 +210,13 @@ function CheckoutContent() {
         body.companyName = companyName;
         body.email = email;
         body.password = password;
-        if (isPaidPlan) {
-          body.taxId = taxId.trim();
-          body.legalName = legalName.trim();
-          body.address = address.trim();
-          body.phone = phone.trim();
-        }
+      }
+      if (isPaidPlan && (!isAuthenticated || !isRenewal)) {
+        body.taxId = taxId.trim();
+        body.legalName = legalName.trim();
+        body.address = address.trim();
+        body.phone = phone.trim();
+        if (isAuthenticated) body.email = user?.email;
       }
 
       const response = await apiFetch<{ requestId: string; status: string }>(
@@ -347,7 +350,7 @@ function CheckoutContent() {
               </>
             )}
           </p>
-          {isRenewal && (
+          {(isRenewal || isExpiredFreeTrial) && (
             <p className="mt-4 text-sm text-foreground/70">
               La cuenta quedará pendiente de aprobación. Te avisaremos cuando el
               administrador resuelva la solicitud.
@@ -359,9 +362,9 @@ function CheckoutContent() {
             </p>
           </div>
           <div className="mt-6">
-            <Button onClick={() => router.push(isRenewal ? "/sign-in" : "/dashboard")} className="gap-2">
+            <Button onClick={() => router.push(isRenewal || isExpiredFreeTrial ? "/sign-in" : "/dashboard")} className="gap-2">
               <Home className="h-4 w-4" />
-              {isRenewal ? "Volver a iniciar sesión" : "Volver al inicio"}
+              {isRenewal || isExpiredFreeTrial ? "Volver a iniciar sesión" : "Volver al inicio"}
             </Button>
           </div>
         </div>
@@ -579,7 +582,7 @@ function CheckoutContent() {
             </div>
           )}
 
-          {isAuthenticated ? (
+          {isAuthenticated && (isRenewal || !isPaidPlan) ? (
             <div className="mb-6 rounded-xl bg-green-50 p-4">
               <div className="flex items-center gap-2">
                 <Check className="h-5 w-5 text-green-600" />
@@ -595,8 +598,11 @@ function CheckoutContent() {
             </div>
           ) : (
             <div className="mb-6 space-y-4">
-              <h3 className="font-display text-lg">Tus datos</h3>
-              <div className="space-y-3">
+              <h3 className="font-display text-lg">
+                {isAuthenticated ? "Datos para activar tu plan" : "Tus datos"}
+              </h3>
+              {!isAuthenticated && (
+                <div className="space-y-3">
                 <div>
                   <Label htmlFor="fullName">Nombre completo</Label>
                   <div className="relative mt-1">
@@ -664,7 +670,8 @@ function CheckoutContent() {
                     </button>
                   </div>
                 </div>
-              </div>
+                </div>
+              )}
 
               {isPaidPlan && (
                 <div className="space-y-3">

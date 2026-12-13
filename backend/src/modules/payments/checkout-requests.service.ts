@@ -186,13 +186,28 @@ export class CheckoutRequestsService {
         );
       }
 
-      if (plan.code !== "FREE") {
-        const profile = evaluateProfile(company);
+      if (plan.code !== "FREE" && !input.isRenewal) {
+        const profileData = {
+          taxId: input.taxId?.trim() || company.taxId,
+          legalName: input.legalName?.trim() || company.legalName,
+          address: input.address?.trim() || company.address,
+          phone: input.phone?.trim() || company.phone,
+          email: input.email?.trim() || company.email,
+        };
+        const profile = evaluateProfile(profileData);
         if (!profile.complete) {
           throw new BadRequestException(
             `Para contratar un plan de pago tu empresa debe tener el perfil completo (RUC, Razón Social, Dirección, Teléfono y Email). Campos pendientes: ${profile.missingFields.join(", ")}.`,
           );
         }
+        await this.prisma.company.update({
+          where: { id: input.companyId },
+          data: {
+            ...profileData,
+            profileComplete: true,
+            profileCompletedAt: company.profileCompletedAt ?? new Date(),
+          },
+        });
       }
 
       const settings = await this.prisma.paymentSetting.findFirst({

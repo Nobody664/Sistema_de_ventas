@@ -40,7 +40,7 @@ describe("CheckoutRequestsController auth handling", () => {
     } as any;
 
     await controller.create(
-      { sub: "u1", companyId: "com-a", roles: ["ADMIN"] } as any,
+      { sub: "u1", companyId: "com-a", roles: ["COMPANY_ADMIN"] } as any,
       body,
     );
 
@@ -64,7 +64,7 @@ describe("CheckoutRequestsController auth handling", () => {
 
   it("scopes proof submissions to the session company", async () => {
     await controller.submitProof(
-      { sub: "u1", companyId: "com-a" } as any,
+      { sub: "u1", companyId: "com-a", roles: ["COMPANY_ADMIN"] } as any,
       "req-1",
       { paymentDate: new Date().toISOString() } as any,
     );

@@ -76,9 +76,9 @@ export class TenantGuard implements CanActivate {
 
     const blockedMessage = BLOCKED_MESSAGES[companyStatus ?? ""];
     const suspendedBillingRead =
-      companyStatus === "SUSPENDED" &&
+      (companyStatus === "SUSPENDED" || companyStatus === "INACTIVE") &&
       request.method === "GET" &&
-      (request.path ?? request.url ?? "").includes("/billing/status");
+      (request.path ?? request.url ?? "").split("?")[0].endsWith("/billing/status");
     if (
       blockedMessage &&
       !suspendedBillingRead &&

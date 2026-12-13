@@ -15,6 +15,8 @@ function makeGuard(companyStatus?: string) {
 }
 
 interface FakeRequest {
+  method?: string;
+  path?: string;
   user?: {
     companyId?: string | null;
     roles?: string[];
@@ -77,6 +79,26 @@ describe("TenantGuard", () => {
     };
     await assert.rejects(
       () => guard.canActivate(makeContext(request)),
+      ForbiddenException,
+    );
+  });
+
+  it("allows inactive companies to read billing status only", async () => {
+    const guard = makeGuard("INACTIVE");
+    const billingRequest: FakeRequest = {
+      method: "GET",
+      path: "/billing/status",
+      user: { companyId: "com-a", roles: ["COMPANY_ADMIN"], companyStatus: "INACTIVE" },
+    };
+    assert.equal(await guard.canActivate(makeContext(billingRequest)), true);
+
+    const dashboardRequest: FakeRequest = {
+      method: "GET",
+      path: "/dashboard",
+      user: { companyId: "com-a", roles: ["COMPANY_ADMIN"], companyStatus: "INACTIVE" },
+    };
+    await assert.rejects(
+      () => guard.canActivate(makeContext(dashboardRequest)),
       ForbiddenException,
     );
   });
