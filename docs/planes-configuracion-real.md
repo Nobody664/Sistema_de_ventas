@@ -63,3 +63,10 @@ El sistema utiliza otros mecanismos (roles, guards) para control de acceso. No e
 - `features` es el array JSON que se muestra en la UI (landing/precios).
 - La tabla `permissions` **no existe** en el esquema actual (se confirmó vía `information_schema`). El control de permisos se maneja con `roles`/guards en backend.
 - Los campos `apiSearchDniEnabled` y `apiQuota` están presentes en el modelo `Plan` pero **no están activos** (todos en 0/false).
+## Fuente de verdad y despliegue
+
+Los importes de esta tabla son el catálogo deseado y coinciden con el seed base versionado. El seed es idempotente y puede actualizar filas existentes mediante upsert; modificarlo no cambia por sí solo una base ya desplegada. Antes de ejecutar `npm run db:seed` en un entorno existente, revisar los importes efectivos de `plans` y aprobar cualquier cambio comercial. Las configuraciones en vivo deben verificarse directamente en la base destino.
+
+
+La aplicación aplica además `paidPlanDefaults` al exponer y guardar planes: todo plan con precio agrega `storefront` y `api_search_dni`, habilita la búsqueda DNI/RUC y deriva una cuota positiva por plan cuando no se configuró una. Por eso un valor nulo/false/0 observado en una fila histórica no equivale necesariamente a la capacidad efectiva del plan en los servicios. Confirmar ambas cosas por separado: datos persistidos y respuesta/política efectiva.
+
