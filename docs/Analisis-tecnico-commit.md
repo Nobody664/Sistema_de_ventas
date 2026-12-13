@@ -83,3 +83,14 @@ Conclusión UX: hay estado visible e historial en la página de pagos y avisos b
 ## Alcance de esta revisión
 
 Inspección de historial/ascendencia Git, documentación, esquema Prisma, seed, servicios de ciclo de facturación y componentes de suscripción/pagos. No se ejecutaron tests ni se consultó una base de datos viva o un navegador.
+
+## Seguimiento del refix
+
+El refix quedó implementado en la rama encadenada `refix/03-aviso-vencimiento-ui`:
+
+- El seed base alinea START, GROWTH y SCALE con los importes de referencia; esto no modifica automáticamente filas de bases existentes.
+- Una nueva migración añade constraints de integridad de planes y falla con mensaje explícito si encuentra filas incompatibles.
+- La API valida que `features` sea un arreglo de strings; los módulos/permisos ya contaban con lista de claves permitidas.
+- `/subscription` ahora comunica vencimiento, fecha y acceso a `/payments`; también indica cancelación.
+
+No se ejecutaron suites, builds, la migración ni operaciones contra una base viva durante este refix. La nueva migración debe verificarse y desplegarse antes de depender de las constraints en producción.

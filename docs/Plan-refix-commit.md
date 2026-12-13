@@ -65,3 +65,12 @@ No se cambia de rama con archivos de una fase sin confirmar. El cierre se mantie
 - La migración de constraints puede descubrir filas antiguas inválidas. Debe detenerse y solicitar limpieza explícita, nunca descartarlas.
 - Cambiar el seed no actualiza por sí solo planes ya existentes debido al upsert actual; se necesitará decisión de datos/despliegue para las filas persistidas.
 - El aviso visual no modifica la lógica de suspensión, gracia ni cobro; consume el estado que entrega el backend.
+
+## Estado de ejecución
+
+- Plan: confirmado en `refix/00-plan-commit`, commit `89de65f`.
+- Fase 1: confirmada en `refix/01-catalogo-planes`, commit `de9c23d`. El catálogo versionado coincide ahora con los importes de referencia; no se actualizó una base viva.
+- Fase 2: confirmada en `refix/02-integridad-planes`, commit `d573b6b`. Los DTO validan que `features` contenga strings y PostgreSQL rechaza valores/límites inválidos y JSON no estructurado como arreglos de strings. La migración detecta datos previos incompatibles y se detiene sin limpiarlos.
+- Fase 3: confirmada en `refix/03-aviso-vencimiento-ui`, commit `aa1d8d4`. `/subscription` presenta estado de vencimiento/cancelación, fecha y enlace a `/payments`; el caso de fecha pasada se representa aunque el ciclo de backend aún no haya actualizado el estado.
+- Se conservó la secuencia de ramas encadenadas. El trabajo queda en la rama final `refix/03-aviso-vencimiento-ui`; no se integró a `main`.
+- No se ejecutaron tests, builds ni migraciones. Se revisó el diff y `git diff --check`; la migración aún debe validarse en un PostgreSQL compatible y desplegarse con el procedimiento normal.
