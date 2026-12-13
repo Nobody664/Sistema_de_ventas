@@ -216,18 +216,19 @@ export class AuthService {
         "El usuario no tiene una membresía activa",
       );
 
-    if (membership?.company) {
-      if (membership.company.status === "SUSPENDED") {
-        throw new UnauthorizedException(
-          "Tu cuenta ha sido suspendida. Contacta al administrador.",
-        );
-      }
-    }
-
     let subscriptionStatus: string | undefined;
     let planCode: string | undefined;
 
     if (membership?.companyId) {
+      if (
+        membership.company?.status === "SUSPENDED" &&
+        !this.prisma.subscription
+      ) {
+        throw new UnauthorizedException(
+          "Tu cuenta está suspendida. Contacta al administrador.",
+        );
+      }
+
       const subscription = await this.prisma.subscription.findFirst({
         where: { companyId: membership.companyId },
         include: { plan: true },
@@ -236,6 +237,16 @@ export class AuthService {
       if (subscription) {
         subscriptionStatus = subscription.status;
         planCode = subscription.plan.code;
+      }
+
+      if (
+        membership.company?.status === "SUSPENDED" &&
+        subscription?.status !== "PAST_DUE" &&
+        subscription?.status !== "EXPIRED"
+      ) {
+        throw new UnauthorizedException(
+          "Tu cuenta está suspendida. Contacta al administrador.",
+        );
       }
     }
 

@@ -5,6 +5,7 @@ import {
   Param,
   Patch,
   Post,
+  ForbiddenException,
   UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
@@ -38,6 +39,11 @@ export class CheckoutRequestsController {
     @CurrentUser() user: AuthUser | null,
     @Body() body: CreateCheckoutRequestDto,
   ) {
+    if (user?.companyId && !user.roles?.includes("COMPANY_ADMIN")) {
+      throw new ForbiddenException(
+        "Solo el administrador de la empresa puede gestionar pagos de suscripción.",
+      );
+    }
     if (body.companyId && !user?.companyId) {
       throw new UnauthorizedException(
         "Sesion invalida para realizar esta operacion.",
@@ -58,6 +64,11 @@ export class CheckoutRequestsController {
     @Param("requestId") requestId: string,
     @Body() body: SubmitCheckoutProofDto,
   ) {
+    if (user?.companyId && !user.roles?.includes("COMPANY_ADMIN")) {
+      throw new ForbiddenException(
+        "Solo el administrador de la empresa puede gestionar pagos de suscripción.",
+      );
+    }
     return this.checkoutRequestsService.submitProof(
       requestId,
       user?.companyId ?? undefined,

@@ -75,7 +75,15 @@ export class TenantGuard implements CanActivate {
     };
 
     const blockedMessage = BLOCKED_MESSAGES[companyStatus ?? ""];
-    if (blockedMessage && !(companyStatus === "PAST_DUE" && this.isPastDueAllowed(request))) {
+    const suspendedBillingRead =
+      companyStatus === "SUSPENDED" &&
+      request.method === "GET" &&
+      (request.path ?? request.url ?? "").includes("/billing/status");
+    if (
+      blockedMessage &&
+      !suspendedBillingRead &&
+      !(companyStatus === "PAST_DUE" && this.isPastDueAllowed(request))
+    ) {
       throw new ForbiddenException(blockedMessage);
     }
 

@@ -347,15 +347,21 @@ function CheckoutContent() {
               </>
             )}
           </p>
+          {isRenewal && (
+            <p className="mt-4 text-sm text-foreground/70">
+              La cuenta quedará pendiente de aprobación. Te avisaremos cuando el
+              administrador resuelva la solicitud.
+            </p>
+          )}
           <div className="mt-8 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-left">
             <p className="text-sm font-medium text-blue-900">
               La renovación no es automática. El plan empieza un período nuevo cuando el superadministrador aprueba el pago.
             </p>
           </div>
           <div className="mt-6">
-            <Button onClick={() => router.push(isRenewal ? "/payments" : "/dashboard")} className="gap-2">
+            <Button onClick={() => router.push(isRenewal ? "/sign-in" : "/dashboard")} className="gap-2">
               <Home className="h-4 w-4" />
-              {isRenewal ? "Volver a mis pagos" : "Volver al inicio"}
+              {isRenewal ? "Volver a iniciar sesión" : "Volver al inicio"}
             </Button>
           </div>
         </div>
@@ -514,7 +520,9 @@ function CheckoutContent() {
                   ) : (
                     <>
                       <Lock className="mr-2 h-4 w-4" />
-                      Actualizar cuenta
+                      {isRenewal
+                        ? "Enviar comprobante para revisión"
+                        : "Actualizar cuenta"}
                     </>
                   )}
                 </Button>

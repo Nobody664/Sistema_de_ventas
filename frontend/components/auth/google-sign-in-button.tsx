@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import Script from "next/script";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSignInDestination } from "@/lib/role-navigation";
 import { useAuthStore } from "@/stores/auth.store";
@@ -67,6 +68,10 @@ export function GoogleSignInButton() {
 
       try {
         await loginWithGoogle(response.credential);
+        if (useAuthStore.getState().user?.companyStatus === "SUSPENDED") {
+          setError("Tu cuenta está suspendida por falta de pago.");
+          return;
+        }
         router.replace(
           getSignInDestination(
             searchParams.get("redirect"),
@@ -147,9 +152,20 @@ export function GoogleSignInButton() {
           </p>
         ) : null}
         {error ? (
-          <p role="alert" className="text-center text-xs text-red-400">
-            {error}
-          </p>
+          <div
+            role="alert"
+            className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-center text-xs text-red-300"
+          >
+            <p>{error}</p>
+            {/falta de pago|suscripci[oó]n.*vencid|plan.*vencid/i.test(error) && (
+              <Link
+                href="/account-suspended"
+                className="mt-2 inline-flex font-semibold text-red-200 underline underline-offset-4 hover:text-white"
+              >
+                Pagar recibo
+              </Link>
+            )}
+          </div>
         ) : null}
       </div>
 

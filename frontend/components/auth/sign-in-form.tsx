@@ -29,7 +29,7 @@ export function SignInForm() {
   const [error, setError] = useState<string | null>(null);
   const canPayToRestoreAccess =
     error !== null &&
-    /suscripci[oó]n.*vencid|plan.*vencid|falta de pago|cuenta.*suspendida/i.test(
+    /suscripci[oó]n.*vencid|plan.*vencid|falta de pago/i.test(
       error,
     );
   const [stage, setStage] = useState<AuthStage | null>(null);
@@ -59,6 +59,10 @@ export function SignInForm() {
         onStage: setStage,
       });
       if (controller.signal.aborted) return;
+      if (useAuthStore.getState().user?.companyStatus === "SUSPENDED") {
+        setError("Tu cuenta está suspendida por falta de pago.");
+        return;
+      }
       router.replace(
         getSignInDestination(
           searchParams.get("redirect"),
@@ -91,10 +95,10 @@ export function SignInForm() {
           {error}
           {canPayToRestoreAccess && (
             <Link
-              href="/checkout?renewal=true"
+              href="/account-suspended"
               className="mt-3 inline-flex font-semibold text-red-300 underline decoration-red-300/50 underline-offset-4 transition-colors hover:text-white"
             >
-              Ir al checkout para pagar y recuperar el acceso
+              Pagar recibo
             </Link>
           )}
         </div>
