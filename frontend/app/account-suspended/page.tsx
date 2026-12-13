@@ -1,8 +1,15 @@
 import { ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { getServerSession } from "@/lib/session";
 
-export default function AccountSuspendedPage() {
+export default async function AccountSuspendedPage() {
+  const session = await getServerSession();
+  const planCode = session?.user?.planCode;
+  const checkoutHref = planCode && planCode !== "FREE"
+    ? `/checkout?plan=${encodeURIComponent(planCode)}&renewal=true`
+    : "/checkout?renewal=true";
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-black px-4">
       <Card className="w-full max-w-md rounded-3xl bg-white/5 backdrop-blur-xl border border-white/10 p-8 text-center shadow-2xl shadow-black/50">
@@ -14,17 +21,22 @@ export default function AccountSuspendedPage() {
           Cuenta suspendida
         </h1>
         <p className="mt-3 text-sm leading-7 text-white/50">
-          Tu cuenta ha sido suspendida por falta de pago. Contacta a soporte
-          para reactivarla o realiza el pago pendiente.
+          Tu cuenta ha sido suspendida por falta de pago. Envía el comprobante
+          de renovación en checkout y espera la aprobación del superadministrador
+          para recuperar el acceso.
         </p>
 
         <div className="mt-8 space-y-3">
           <Link
-            href="/sign-in"
-            className="block text-sm text-white/40 transition hover:text-white/60"
+            href={checkoutHref}
+            className="flex w-full items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-white/90"
           >
-            Volver a iniciar sesión
+            Ir al checkout y pagar
           </Link>
+          <p className="text-xs text-white/40">
+            Cuando el superadministrador apruebe el pago, podrás volver a iniciar
+            sesión.
+          </p>
         </div>
       </Card>
     </main>

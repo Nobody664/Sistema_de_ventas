@@ -45,14 +45,8 @@ export class CheckoutRequestsController {
     }
 
     return this.checkoutRequestsService.createRequest({
-      planCode: body.planCode,
-      paymentMethod: body.paymentMethod,
+      ...body,
       companyId: user?.companyId ?? undefined,
-      fullName: body.fullName,
-      companyName: body.companyName,
-      email: body.email,
-      password: body.password,
-      idempotencyKey: body.idempotencyKey,
     });
   }
 
