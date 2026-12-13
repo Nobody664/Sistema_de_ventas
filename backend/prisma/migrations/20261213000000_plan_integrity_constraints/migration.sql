@@ -1,4 +1,4 @@
-CREATE FUNCTION is_jsonb_string_array(value JSONB)
+CREATE OR REPLACE FUNCTION is_jsonb_string_array(value JSONB)
 RETURNS BOOLEAN
 LANGUAGE SQL
 IMMUTABLE
@@ -20,8 +20,8 @@ BEGIN
     FROM plans
     WHERE price_monthly < 0
       OR price_yearly < 0
-      OR max_users < 1
-      OR max_products < 1
+      OR "maxUsers" < 1
+      OR "maxProducts" < 1
       OR api_quota < 0
       OR (features IS NOT NULL AND NOT is_jsonb_string_array(features))
       OR (modules IS NOT NULL AND NOT is_jsonb_string_array(modules))
@@ -35,8 +35,8 @@ $$;
 ALTER TABLE plans
   ADD CONSTRAINT plans_price_monthly_nonnegative CHECK (price_monthly >= 0),
   ADD CONSTRAINT plans_price_yearly_nonnegative CHECK (price_yearly >= 0),
-  ADD CONSTRAINT plans_max_users_positive CHECK (max_users >= 1),
-  ADD CONSTRAINT plans_max_products_positive CHECK (max_products >= 1),
+  ADD CONSTRAINT plans_max_users_positive CHECK ("maxUsers" >= 1),
+  ADD CONSTRAINT plans_max_products_positive CHECK ("maxProducts" >= 1),
   ADD CONSTRAINT plans_api_quota_nonnegative CHECK (api_quota >= 0),
   ADD CONSTRAINT plans_features_string_array CHECK (features IS NULL OR is_jsonb_string_array(features)),
   ADD CONSTRAINT plans_modules_string_array CHECK (modules IS NULL OR is_jsonb_string_array(modules)),
