@@ -69,4 +69,3 @@ Los importes de esta tabla son el catálogo deseado y coinciden con el seed base
 
 
 La aplicación aplica además `paidPlanDefaults` al exponer y guardar planes: todo plan con precio agrega `storefront` y `api_search_dni`, habilita la búsqueda DNI/RUC y deriva una cuota positiva por plan cuando no se configuró una. Por eso un valor nulo/false/0 observado en una fila histórica no equivale necesariamente a la capacidad efectiva del plan en los servicios. Confirmar ambas cosas por separado: datos persistidos y respuesta/política efectiva.
-

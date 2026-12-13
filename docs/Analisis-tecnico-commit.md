@@ -1,4 +1,4 @@
-﻿# Análisis técnico del commit y la configuración de planes
+# Análisis técnico del commit y la configuración de planes
 
 Fecha de revisión: 13 de diciembre de 2026  
 Base revisada: `main` en `0720687` (`fix(suscripciones): flujo de vencimiento, cobro y reactivación`), igual a `origin/main` al momento de la revisión.
