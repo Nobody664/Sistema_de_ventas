@@ -27,6 +27,11 @@ export function SignInForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const canPayToRestoreAccess =
+    error !== null &&
+    /suscripci[oó]n.*vencid|plan.*vencid|falta de pago|cuenta.*suspendida/i.test(
+      error,
+    );
   const [stage, setStage] = useState<AuthStage | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const submittingRef = useRef(false);
@@ -84,6 +89,14 @@ export function SignInForm() {
           className="rounded-xl bg-red-500/10 border border-red-500/20 p-4 text-sm text-red-400"
         >
           {error}
+          {canPayToRestoreAccess && (
+            <Link
+              href="/checkout?renewal=true"
+              className="mt-3 inline-flex font-semibold text-red-300 underline decoration-red-300/50 underline-offset-4 transition-colors hover:text-white"
+            >
+              Ir al checkout para pagar y recuperar el acceso
+            </Link>
+          )}
         </div>
       )}
 

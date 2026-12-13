@@ -57,11 +57,14 @@ function CheckoutContent() {
   const accessToken = getAccessToken();
 
   const isAuthenticated = !!user?.companyId;
-  const planCode = searchParams.get("plan") || "START";
+  const requestedPlanCode = searchParams.get("plan");
+  const planCode = requestedPlanCode || "START";
   const isUpgrade = searchParams.get("upgrade") === "true";
   const isRenewal = searchParams.get("renewal") === "true";
   const requestedCycle = searchParams.get("cycle");
-  const renewalUrl = `/checkout?plan=${encodeURIComponent(planCode)}&renewal=true&cycle=${requestedCycle === "YEARLY" ? "YEARLY" : "MONTHLY"}`;
+  const renewalUrl = requestedPlanCode
+    ? `/checkout?plan=${encodeURIComponent(requestedPlanCode)}&renewal=true&cycle=${requestedCycle === "YEARLY" ? "YEARLY" : "MONTHLY"}`
+    : "/payments";
   const [billingCycle, setBillingCycle] = useState<"MONTHLY" | "YEARLY">(
     requestedCycle === "YEARLY" ? "YEARLY" : "MONTHLY",
   );
@@ -254,6 +257,25 @@ function CheckoutContent() {
     return (
       <main className="container flex h-[60vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-foreground/40" />
+      </main>
+    );
+  }
+
+  if (isRenewal && isAuthenticated && !requestedPlanCode) {
+    return (
+      <main className="container py-14">
+        <div className="mx-auto max-w-md rounded-3xl border border-amber-200 bg-amber-50 p-8 text-center">
+          <h1 className="font-display text-2xl text-amber-950">
+            Revisa tu recibo de renovación
+          </h1>
+          <p className="mt-3 text-sm text-amber-900">
+            Desde la página de pagos encontrarás el plan de tu empresa y el
+            importe configurado actualmente.
+          </p>
+          <Button className="mt-6" onClick={() => router.push("/payments")}>
+            Ir a mis pagos
+          </Button>
+        </div>
       </main>
     );
   }
